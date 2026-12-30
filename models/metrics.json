@@ -1,0 +1,407 @@
+{
+  "best_model": "xgboost",
+  "best_model_label": "XGBoost Regression",
+  "split_info": {
+    "train_rows": 95788,
+    "test_rows": 23862,
+    "train_range": "2016-01-01 to 2023-12-31",
+    "test_range": "2024-01-01 to 2025-12-31"
+  },
+  "metrics": {
+    "baseline_mean": {
+      "rmse": 448.57,
+      "mae": 257.1,
+      "r2": 0.679,
+      "train_time_sec": 0.0
+    },
+    "linear_regression": {
+      "rmse": 426.45,
+      "mae": 257.03,
+      "r2": 0.7099,
+      "train_time_sec": 0.24
+    },
+    "linear_regression_pca": {
+      "rmse": 424.89,
+      "mae": 256.96,
+      "r2": 0.712,
+      "train_time_sec": 0.05
+    },
+    "ridge_regression": {
+      "rmse": 425.52,
+      "mae": 256.27,
+      "r2": 0.7112,
+      "train_time_sec": 0.09
+    },
+    "decision_tree": {
+      "rmse": 422.74,
+      "mae": 247.91,
+      "r2": 0.7149,
+      "train_time_sec": 1.05
+    },
+    "random_forest": {
+      "rmse": 412.38,
+      "mae": 248.24,
+      "r2": 0.7287,
+      "train_time_sec": 5.64
+    },
+    "xgboost": {
+      "rmse": 406.54,
+      "mae": 237.75,
+      "r2": 0.7364,
+      "train_time_sec": 4.99
+    },
+    "xgboost_pca": {
+      "rmse": 414.19,
+      "mae": 250.06,
+      "r2": 0.7264,
+      "train_time_sec": 4.91
+    }
+  },
+  "model_benchmark": [
+    {
+      "key": "xgboost",
+      "label": "XGBoost Regression",
+      "family": "Gradient Boosting",
+      "rmse": 406.54,
+      "mae": 237.75,
+      "r2": 0.7364,
+      "train_time_sec": 4.99,
+      "selected": true,
+      "decision": "Selected (Lowest RMSE)",
+      "reason": "Selected as primary forecasting model \u2014 achieved the lowest RMSE (406.54) and highest R\u00b2 (0.7364). Sequentially boosts trees to minimize residual errors and captures promo, discount, store, and seasonal interactions best."
+    },
+    {
+      "key": "random_forest",
+      "label": "Random Forest (50 trees)",
+      "family": "Bagging Ensemble",
+      "rmse": 412.38,
+      "mae": 248.24,
+      "r2": 0.7287,
+      "train_time_sec": 5.64,
+      "selected": false,
+      "decision": "Not Picked",
+      "reason": "Stronger than a single tree by averaging parallel trees, but does not sequentially correct residual errors and is heavier than XGBoost."
+    },
+    {
+      "key": "xgboost_pca",
+      "label": "XGBoost + PCA",
+      "family": "Boosting + Dim. Reduction",
+      "rmse": 414.19,
+      "mae": 250.06,
+      "r2": 0.7264,
+      "train_time_sec": 4.91,
+      "selected": false,
+      "decision": "Not Picked",
+      "reason": "Tree splits work best on raw axis-aligned features (unit_price, discount_pct); rotating features into PCA axes slightly increases error."
+    },
+    {
+      "key": "decision_tree",
+      "label": "Decision Tree (depth=10)",
+      "family": "Single Tree",
+      "rmse": 422.74,
+      "mae": 247.91,
+      "r2": 0.7149,
+      "train_time_sec": 1.05,
+      "selected": false,
+      "decision": "Not Picked",
+      "reason": "Captures non-linear splits quickly, but a single tree has higher variance and overfits compared to boosted ensembles."
+    },
+    {
+      "key": "linear_regression_pca",
+      "label": "Linear Regression + PCA",
+      "family": "Linear + Dim. Reduction",
+      "rmse": 424.89,
+      "mae": 256.96,
+      "r2": 0.712,
+      "train_time_sec": 0.05,
+      "selected": false,
+      "decision": "Not Picked",
+      "reason": "PCA removes multicollinearity and slightly improves Linear Regression, yet remains limited to linear boundaries."
+    },
+    {
+      "key": "ridge_regression",
+      "label": "Ridge Regression (L2)",
+      "family": "Regularized Linear",
+      "rmse": 425.52,
+      "mae": 256.27,
+      "r2": 0.7112,
+      "train_time_sec": 0.09,
+      "selected": false,
+      "decision": "Not Picked",
+      "reason": "Shrinks correlated feature weights to avoid instability, but still cannot capture complex non-linear retail patterns."
+    },
+    {
+      "key": "linear_regression",
+      "label": "Linear Regression",
+      "family": "Linear",
+      "rmse": 426.45,
+      "mae": 257.03,
+      "r2": 0.7099,
+      "train_time_sec": 0.24,
+      "selected": false,
+      "decision": "Not Picked",
+      "reason": "Fast and interpretable, kept as comparison baseline, but assumes straight-line relationships and misses promo \u00d7 category interactions."
+    },
+    {
+      "key": "baseline_mean",
+      "label": "Baseline (Item Average)",
+      "family": "Naive Benchmark",
+      "rmse": 448.57,
+      "mae": 257.1,
+      "r2": 0.679,
+      "train_time_sec": 0.0,
+      "selected": false,
+      "decision": "Not Picked",
+      "reason": "Only predicts historical average per product; ignores seasonality, discounts, and promotions (highest RMSE)."
+    }
+  ],
+  "excluded_candidates": [
+    {
+      "model": "K-Nearest Neighbors (KNN)",
+      "why_excluded": "Distance computation scales poorly (O(n)) at prediction time on ~100k rows and degrades in 47-dimensional feature space (curse of dimensionality)."
+    },
+    {
+      "model": "Support Vector Regression (SVR)",
+      "why_excluded": "Kernel SVR training scales O(n\u00b2\u2013n\u00b3), making it prohibitively slow on 95,788 training rows without accuracy gains over gradient boosting."
+    },
+    {
+      "model": "Univariate ARIMA / SARIMA",
+      "why_excluded": "Forecasts only a single aggregated time series at a time; cannot jointly model 15 stores \u00d7 50 products, unit prices, discounts, and promotions."
+    }
+  ],
+  "pca_investigation": {
+    "applied": true,
+    "n_input_features": 47,
+    "n_components": 16,
+    "cumulative_variance": 0.9503,
+    "lda_variance_3tiers": [],
+    "why_not_lda": "Sales forecasting is continuous regression; PCA preserves variance without class labels, whereas LDA requires discrete classes (shown on Low/Medium/High tiers)."
+  },
+  "region_rmse": [
+    {
+      "group": "Central",
+      "rows": 4921,
+      "baseline_rmse": 446.41,
+      "linear_rmse": 424.66,
+      "xgboost_rmse": 399.43
+    },
+    {
+      "group": "East",
+      "rows": 4635,
+      "baseline_rmse": 456.87,
+      "linear_rmse": 433.67,
+      "xgboost_rmse": 410.88
+    },
+    {
+      "group": "North",
+      "rows": 4739,
+      "baseline_rmse": 440.79,
+      "linear_rmse": 419.44,
+      "xgboost_rmse": 406.39
+    },
+    {
+      "group": "South",
+      "rows": 4748,
+      "baseline_rmse": 450.18,
+      "linear_rmse": 429.65,
+      "xgboost_rmse": 412.48
+    },
+    {
+      "group": "Unknown",
+      "rows": 28,
+      "baseline_rmse": 470.86,
+      "linear_rmse": 380.45,
+      "xgboost_rmse": 306.04
+    },
+    {
+      "group": "West",
+      "rows": 4791,
+      "baseline_rmse": 448.6,
+      "linear_rmse": 425.2,
+      "xgboost_rmse": 404.27
+    }
+  ],
+  "category_rmse": [
+    {
+      "group": "Apparel",
+      "rows": 4794,
+      "baseline_rmse": 293.44,
+      "linear_rmse": 270.23,
+      "xgboost_rmse": 260.9
+    },
+    {
+      "group": "Electronics",
+      "rows": 4832,
+      "baseline_rmse": 833.29,
+      "linear_rmse": 793.96,
+      "xgboost_rmse": 758.95
+    },
+    {
+      "group": "Groceries",
+      "rows": 4677,
+      "baseline_rmse": 94.39,
+      "linear_rmse": 120.16,
+      "xgboost_rmse": 85.15
+    },
+    {
+      "group": "Home & Kitchen",
+      "rows": 4808,
+      "baseline_rmse": 433.53,
+      "linear_rmse": 401.62,
+      "xgboost_rmse": 388.25
+    },
+    {
+      "group": "Personal Care",
+      "rows": 4751,
+      "baseline_rmse": 136.24,
+      "linear_rmse": 145.4,
+      "xgboost_rmse": 126.05
+    }
+  ],
+  "test_comparison": [
+    {
+      "year_month": "2024-01",
+      "actual": 692012.95,
+      "linear_regression": 583811.56,
+      "xgboost": 657196.81
+    },
+    {
+      "year_month": "2024-02",
+      "actual": 652286.76,
+      "linear_regression": 598559.89,
+      "xgboost": 624794.88
+    },
+    {
+      "year_month": "2024-03",
+      "actual": 595193.61,
+      "linear_regression": 589749.75,
+      "xgboost": 583019.62
+    },
+    {
+      "year_month": "2024-04",
+      "actual": 573612.46,
+      "linear_regression": 574269.79,
+      "xgboost": 570361.44
+    },
+    {
+      "year_month": "2024-05",
+      "actual": 660476.08,
+      "linear_regression": 654856.54,
+      "xgboost": 653864.69
+    },
+    {
+      "year_month": "2024-06",
+      "actual": 698014.39,
+      "linear_regression": 594215.99,
+      "xgboost": 691787.44
+    },
+    {
+      "year_month": "2024-07",
+      "actual": 741591.2,
+      "linear_regression": 613436.28,
+      "xgboost": 706622.06
+    },
+    {
+      "year_month": "2024-08",
+      "actual": 631757.87,
+      "linear_regression": 597062.1,
+      "xgboost": 607751.75
+    },
+    {
+      "year_month": "2024-09",
+      "actual": 588977.52,
+      "linear_regression": 607757.56,
+      "xgboost": 579682.38
+    },
+    {
+      "year_month": "2024-10",
+      "actual": 651023.61,
+      "linear_regression": 704397.47,
+      "xgboost": 621100.94
+    },
+    {
+      "year_month": "2024-11",
+      "actual": 905279.58,
+      "linear_regression": 725435.91,
+      "xgboost": 854414.06
+    },
+    {
+      "year_month": "2024-12",
+      "actual": 941899.54,
+      "linear_regression": 846639.61,
+      "xgboost": 932492.5
+    },
+    {
+      "year_month": "2025-01",
+      "actual": 680246.26,
+      "linear_regression": 629060.85,
+      "xgboost": 644229.5
+    },
+    {
+      "year_month": "2025-02",
+      "actual": 575168.3,
+      "linear_regression": 574772.11,
+      "xgboost": 551355.25
+    },
+    {
+      "year_month": "2025-03",
+      "actual": 652379.87,
+      "linear_regression": 692578.77,
+      "xgboost": 618859.25
+    },
+    {
+      "year_month": "2025-04",
+      "actual": 720123.34,
+      "linear_regression": 730587.31,
+      "xgboost": 668887.19
+    },
+    {
+      "year_month": "2025-05",
+      "actual": 659889.02,
+      "linear_regression": 694920.45,
+      "xgboost": 639110.19
+    },
+    {
+      "year_month": "2025-06",
+      "actual": 712812.01,
+      "linear_regression": 639931.62,
+      "xgboost": 671055.94
+    },
+    {
+      "year_month": "2025-07",
+      "actual": 743217.65,
+      "linear_regression": 651646.77,
+      "xgboost": 680477.38
+    },
+    {
+      "year_month": "2025-08",
+      "actual": 681116.01,
+      "linear_regression": 721041.05,
+      "xgboost": 670936.44
+    },
+    {
+      "year_month": "2025-09",
+      "actual": 657701.08,
+      "linear_regression": 720154.84,
+      "xgboost": 632193.88
+    },
+    {
+      "year_month": "2025-10",
+      "actual": 616641.3,
+      "linear_regression": 723405.12,
+      "xgboost": 588161.81
+    },
+    {
+      "year_month": "2025-11",
+      "actual": 1007714.73,
+      "linear_regression": 863298.91,
+      "xgboost": 930406.38
+    },
+    {
+      "year_month": "2025-12",
+      "actual": 909315.3,
+      "linear_regression": 883572.15,
+      "xgboost": 885604.44
+    }
+  ]
+}

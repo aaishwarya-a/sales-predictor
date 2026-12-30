@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sales Predictor – 10-Year Retail Forecasting & Analytics</title>
+  <link rel="stylesheet" href="/static/css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <div>
+      <h1>Sales Predictor</h1>
+      <span class="subtitle">10-Year Retail Sales Forecasting • 8-Model Benchmark • PCA vs. LDA • Interactive Analytics</span>
+    </div>
+    <div class="dataset-badge">
+      <span>Dataset:</span>
+      <strong id="active-dataset-name">Loading...</strong>
+      <button id="btn-reset" class="btn-secondary">Reset Default</button>
+    </div>
+  </header>
+
+  <nav class="tabbar">
+    <button class="tab-btn active" data-tab="tab-overview">Overview &amp; Forecast</button>
+    <button class="tab-btn" data-tab="tab-models">Model Benchmark (8 Models)</button>
+    <button class="tab-btn" data-tab="tab-simulator">Store × Product &amp; Simulator</button>
+    <button class="tab-btn" data-tab="tab-explorer">Drag &amp; Drop Explorer</button>
+  </nav>
+
+  <main class="container">
+    <!-- TAB 1: OVERVIEW & FORECAST -->
+    <div id="tab-overview" class="tab-panel">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Upload Custom Sales CSV</h2>
+            <p class="muted">Upload your own retail CSV (max 50 MB) to retrain all 8 ML models live — or explore the default 119,650-row 10-year dataset.</p>
+          </div>
+          <form id="upload-form" class="controls" novalidate>
+            <input type="file" id="csv-file-input" accept=".csv" />
+            <button type="submit" id="btn-upload" class="btn-primary">Upload &amp; Retrain</button>
+          </form>
+        </div>
+        <div id="upload-status" class="status-banner hidden"></div>
+      </section>
+
+      <section class="kpi-grid">
+        <div class="kpi-card">
+          <span class="kpi-label">Total Sales Revenue</span>
+          <strong class="kpi-value" id="kpi-total-revenue">—</strong>
+          <span class="kpi-meta" id="kpi-orders-meta">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Average Monthly Sales</span>
+          <strong class="kpi-value" id="kpi-avg-monthly">—</strong>
+          <span class="kpi-meta" id="kpi-months-meta">—</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Best Performing Month</span>
+          <strong class="kpi-value" id="kpi-best-month">—</strong>
+          <span class="kpi-meta" id="kpi-best-rev">—</span>
+        </div>
+        <div class="kpi-card accent">
+          <span class="kpi-label">Winning ML Model</span>
+          <strong class="kpi-value" id="kpi-best-model">—</strong>
+          <span class="kpi-meta" id="kpi-best-rmse">—</span>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Historical Monthly Trend &amp; Future Sales Forecast</h2>
+            <p class="muted">Recent 24 months of actual sales connected to live future predictions (Linear Regression vs. XGBoost).</p>
+          </div>
+          <div class="controls">
+            <label for="horizon-select">Horizon:</label>
+            <select id="horizon-select">
+              <option value="3">3 Months</option>
+              <option value="6" selected>6 Months</option>
+              <option value="12">12 Months</option>
+              <option value="18">18 Months</option>
+              <option value="24">24 Months</option>
+            </select>
+            <button id="btn-export-forecast" class="btn-outline">Export Forecast CSV</button>
+          </div>
+        </div>
+        <div class="chart-box-lg">
+          <canvas id="trendForecastChart"></canvas>
+        </div>
+      </section>
+
+      <section class="card">
+        <h2>2-Year Holdout Test Performance (2024–2025): Actual vs. Predicted</h2>
+        <p class="muted">Unseen 2-year holdout accuracy comparing Actual Monthly Sales against Linear Regression and XGBoost.</p>
+        <div class="chart-box">
+          <canvas id="testComparisonChart"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 2: 8-MODEL BENCHMARK & WHY WE DIDN'T PICK OTHERS -->
+    <div id="tab-models" class="tab-panel hidden-tab">
+      <section class="card">
+        <h2>8-Model Benchmark: Why We Selected XGBoost &amp; Why Others Were Not Picked</h2>
+        <p class="muted" id="split-description">Loading split info...</p>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Model</th>
+                <th>Family</th>
+                <th>RMSE ↓</th>
+                <th>MAE ↓</th>
+                <th>R² ↑</th>
+                <th>Train Time</th>
+                <th>Decision</th>
+                <th>Why Selected / Why Not Picked</th>
+              </tr>
+            </thead>
+            <tbody id="benchmark-tbody"></tbody>
+          </table>
+        </div>
+        <div class="pca-box" id="pca-summary">Loading PCA vs. LDA analysis...</div>
+      </section>
+
+      <section class="two-col">
+        <div class="card">
+          <h2>RMSE Comparison Across All 8 Models (Lower is Better)</h2>
+          <p class="muted">Visual ranking from best-performing model (green) to naive baseline.</p>
+          <div class="chart-box">
+            <canvas id="benchmarkRmseChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Additional Candidate Models Ruled Out Before Training</h2>
+          <p class="muted">Why KNN, SVR, and Univariate ARIMA are unsuitable for 100k+ multi-store retail forecasting:</p>
+          <div id="excluded-models-grid" class="three-col" style="grid-template-columns: 1fr;"></div>
+        </div>
+      </section>
+
+      <section class="two-col">
+        <div class="card">
+          <h2>RMSE Breakdown by Region</h2>
+          <p class="muted">Error comparison across North, South, East, West, Central, and Unknown regions.</p>
+          <div class="chart-box">
+            <canvas id="regionRmseChart"></canvas>
+          </div>
+        </div>
+        <div class="card">
+          <h2>RMSE Breakdown by Product Category</h2>
+          <p class="muted">Error comparison across all 5 retail categories.</p>
+          <div class="chart-box">
+            <canvas id="categoryRmseChart"></canvas>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 3: STORE × PRODUCT DEEP-DIVE & WHAT-IF SIMULATOR -->
+    <div id="tab-simulator" class="tab-panel hidden-tab">
+      <section class="card">
+        <h2>Live What-If Sales &amp; Stock Simulator</h2>
+        <p class="muted">Change Store, Product, Month, Discount, or Promo to run live inference on your trained XGBoost &amp; Linear Regression models.</p>
+        <div class="sim-grid">
+          <div class="field-group">
+            <label for="sim-store">Store</label>
+            <select id="sim-store"></select>
+          </div>
+          <div class="field-group">
+            <label for="sim-product">Product</label>
+            <select id="sim-product"></select>
+          </div>
+          <div class="field-group">
+            <label for="sim-month">Target Month</label>
+            <select id="sim-month">
+              <option value="1">January</option><option value="2">February</option>
+              <option value="3">March</option><option value="4">April</option>
+              <option value="5">May</option><option value="6">June</option>
+              <option value="7">July</option><option value="8">August</option>
+              <option value="9">September</option><option value="10">October</option>
+              <option value="11" selected>November (Peak)</option><option value="12">December (Peak)</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="sim-discount">Discount %</label>
+            <select id="sim-discount">
+              <option value="0">0%</option><option value="5">5%</option>
+              <option value="10" selected>10%</option><option value="15">15%</option>
+              <option value="20">20%</option><option value="25">25%</option>
+            </select>
+          </div>
+          <div class="field-group">
+            <label for="sim-promo">Promotion Active?</label>
+            <select id="sim-promo">
+              <option value="1" selected>Yes (Promo)</option>
+              <option value="0">No Promo</option>
+            </select>
+          </div>
+          <button id="btn-simulate" class="btn-primary">Predict Live</button>
+        </div>
+
+        <div class="sim-results">
+          <div class="sim-box winner">
+            <span>XGBoost Predicted Sales (Best Model)</span>
+            <strong id="sim-xgb-val">—</strong>
+          </div>
+          <div class="sim-box">
+            <span>Linear Regression Prediction</span>
+            <strong id="sim-lr-val">—</strong>
+          </div>
+          <div class="sim-box">
+            <span>Selected Item Details</span>
+            <div id="sim-meta" style="font-size:0.86rem; color:#334155; margin-top:4px;">—</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Store × Product 2-Year Forecast Deep-Dive</h2>
+            <p class="muted" id="sp-meta">Inspect historical monthly averages &amp; 2024–2025 predictions for any Store + Product pair.</p>
+          </div>
+          <div class="controls">
+            <label>Store: <select id="sp-store"></select></label>
+            <label>Product: <select id="sp-product"></select></label>
+          </div>
+        </div>
+        <div class="chart-box-lg">
+          <canvas id="storeProductChart"></canvas>
+        </div>
+      </section>
+    </div>
+
+    <!-- TAB 4: TABLEAU-STYLE DRAG & DROP VISUAL EXPLORER -->
+    <div id="tab-explorer" class="tab-panel hidden-tab">
+      <section class="card">
+        <div class="card-header">
+          <div>
+            <h2>Tableau-Style Drag &amp; Drop Visual Explorer</h2>
+            <p class="muted">Drag (or click) any blue <strong>Dimension</strong> for X-Axis and any green <strong>Measure</strong> for Y-Axis to slice all 119,650 rows live!</p>
+          </div>
+          <div class="controls">
+            <label>Chart:
+              <select id="explorer-chart-type">
+                <option value="bar" selected>Bar</option>
+                <option value="line">Line</option>
+                <option value="doughnut">Doughnut</option>
+              </select>
+            </label>
+            <label>Aggregation:
+              <select id="explorer-agg">
+                <option value="sum" selected>SUM</option>
+                <option value="mean">AVG</option>
+                <option value="count">COUNT</option>
+              </select>
+            </label>
+          </div>
+        </div>
+
+        <div class="explorer-grid">
+          <div class="pill-sidebar">
+            <h4>Dimensions (Drag or Click → X-Axis)</h4>
+            <div id="dimension-pills" class="pill-list"></div>
+            <h4>Measures (Drag or Click → Y-Axis)</h4>
+            <div id="measure-pills" class="pill-list"></div>
+          </div>
+
+          <div>
+            <div class="drop-row">
+              <div id="drop-x" class="drop-zone" data-accept="dimension">
+                <span><strong>X-Axis</strong> (Columns)</span>
+                <span id="selected-x" class="drop-tag">category</span>
+              </div>
+              <div id="drop-y" class="drop-zone" data-accept="measure">
+                <span><strong>Y-Axis</strong> (Rows)</span>
+                <span id="selected-y" class="drop-tag">sales</span>
+              </div>
+            </div>
+            <div class="chart-box-lg">
+              <canvas id="explorerChart"></canvas>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="/static/js/dashboard.js"></script>
+</body>
+</html>
